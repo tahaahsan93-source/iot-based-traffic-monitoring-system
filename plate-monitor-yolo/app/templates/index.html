@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Vehicle Watch — Plate Monitor</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0a0e17;
+        --bg-elevated: #111827;
+        --surface: #151d2e;
+        --surface-hover: #1a2438;
+        --border: rgba(148, 163, 184, 0.12);
+        --border-strong: rgba(148, 163, 184, 0.22);
+        --text: #f1f5f9;
+        --text-secondary: #94a3b8;
+        --text-muted: #64748b;
+        --accent: #3b82f6;
+        --accent-soft: rgba(59, 130, 246, 0.15);
+        --success: #22c55e;
+        --success-soft: rgba(34, 197, 94, 0.12);
+        --warning: #f59e0b;
+        --warning-soft: rgba(245, 158, 11, 0.12);
+        --danger: #ef4444;
+        --danger-soft: rgba(239, 68, 68, 0.12);
+        --unknown: #94a3b8;
+        --radius: 12px;
+        --radius-lg: 16px;
+        --shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
+        --header-h: 64px;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: "DM Sans", "Segoe UI", system-ui, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.5;
+        min-height: 100vh;
+      }
+
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background:
+          radial-gradient(ellipse 80% 50% at 20% -10%, rgba(59, 130, 246, 0.12), transparent),
+          radial-gradient(ellipse 60% 40% at 100% 0%, rgba(99, 102, 241, 0.08), transparent);
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .app {
+        position: relative;
+        z-index: 1;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* Header */
+      .header {
+        height: var(--header-h);
+        border-bottom: 1px solid var(--border);
+        background: rgba(17, 24, 39, 0.85);
+        backdrop-filter: blur(12px);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 24px;
+        position: sticky;
+        top: 0;
+        z-index: 100;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .brand-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, var(--accent), #6366f1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35);
+      }
+
+      .brand-icon svg {
+        width: 22px;
+        height: 22px;
+        fill: white;
+      }
+
+      .brand-text h1 {
+        font-size: 1.125rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1.2;
+      }
+
+      .brand-text span {
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+        font-weight: 500;
+      }
+
+      .header-meta {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+
+      .live-pill {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        background: var(--danger-soft);
+        border: 1px solid rgba(239, 68, 68, 0.25);
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #fca5a5;
+      }
+
+      .live-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--danger);
+        animation: pulse 1.5s ease-in-out infinite;
+      }
+
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+          transform: scale(1);
+        }
+        50% {
+          opacity: 0.5;
+          transform: scale(0.9);
+        }
+      }
+
+      /* Main layout */
+      .main {
+        flex: 1;
+        display: grid;
+        grid-template-columns: minmax(0, 1.65fr) minmax(340px, 1fr);
+        gap: 24px;
+        padding: 24px;
+        max-width: 1600px;
+        width: 100%;
+        margin: 0 auto;
+      }
+
+      .section-title {
+        font-size: 0.7rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--text-muted);
+        margin-bottom: 12px;
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+
+      .card-header {
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .card-header h2 {
+        font-size: 0.95rem;
+        font-weight: 600;
+      }
+
+      .card-body {
+        padding: 20px;
+      }
+
+      /* Video */
+      .video-wrap {
+        position: relative;
+        border-radius: var(--radius);
+        overflow: hidden;
+        background: #000;
+        aspect-ratio: 16 / 10;
+      }
+
+      .video-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .video-overlay {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        right: 12px;
+        display: flex;
+        justify-content: space-between;
+        pointer-events: none;
+      }
+
+      .video-tag {
+        padding: 4px 10px;
+        border-radius: 6px;
+        background: rgba(0, 0, 0, 0.65);
+        backdrop-filter: blur(8px);
+        font-size: 0.7rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #e2e8f0;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+      }
+
+      .config-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        margin-top: 16px;
+      }
+
+      .config-item {
+        padding: 12px 14px;
+        background: var(--bg-elevated);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+      }
+
+      .config-item label {
+        display: block;
+        font-size: 0.65rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--text-muted);
+        margin-bottom: 4px;
+      }
+
+      .config-item span {
+        font-size: 0.8rem;
+        color: var(--text-secondary);
+        word-break: break-all;
+      }
+
+      .config-item span.mono {
+        font-family: "JetBrains Mono", ui-monospace, monospace;
+        font-size: 0.75rem;
+        color: var(--text);
+      }
+
+      /* Status grid */
+      .status-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+
+      .status-tile {
+        padding: 14px;
+        background: var(--bg-elevated);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .status-tile .label {
+        font-size: 0.7rem;
+        font-weight: 500;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+
+      .status-value {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.875rem;
+        font-weight: 600;
+      }
+
+      .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+
+      .status-dot.ok {
+        background: var(--success);
+        box-shadow: 0 0 8px var(--success);
+      }
+
+      .status-dot.warn {
+        background: var(--warning);
+      }
+
+      .status-dot.err {
+        background: var(--danger);
+      }
+
+      .runtime-error {
+        margin-top: 12px;
+        padding: 12px;
+        border-radius: var(--radius);
+        background: var(--danger-soft);
+        border: 1px solid rgba(239, 68, 68, 0.2);
+        font-size: 0.75rem;
+        color: #fecaca;
+        line-height: 1.45;
+        display: none;
+      }
+
+      .runtime-error.visible {
+        display: block;
+      }
+
+      /* Plate chips */
+      .plate-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .plate-chip {
+        font-family: "JetBrains Mono", ui-monospace, monospace;
+        font-size: 0.8rem;
+        font-weight: 500;
+        padding: 8px 14px;
+        border-radius: 8px;
+        background: var(--accent-soft);
+        border: 1px solid rgba(59, 130, 246, 0.25);
+        color: #93c5fd;
+        letter-spacing: 0.04em;
+      }
+
+      .plate-chips.empty {
+        color: var(--text-muted);
+        font-family: inherit;
+        font-size: 0.875rem;
+        padding: 0;
+        background: none;
+        border: none;
+      }
+
+      /* Alerts */
+      .sidebar-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      .alert-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        max-height: 420px;
+        overflow-y: auto;
+        padding-right: 4px;
+      }
+
+      .alert-list::-webkit-scrollbar {
+        width: 6px;
+      }
+
+      .alert-list::-webkit-scrollbar-thumb {
+        background: var(--border-strong);
+        border-radius: 3px;
+      }
+
+      .alert-card {
+        padding: 16px;
+        background: var(--bg-elevated);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        border-left: 3px solid var(--unknown);
+        transition: border-color 0.2s, background 0.2s;
+      }
+
+      .alert-card:hover {
+        background: var(--surface-hover);
+      }
+
+      .alert-card.risk-clear {
+        border-left-color: var(--success);
+      }
+
+      .alert-card.risk-previous_challan {
+        border-left-color: var(--warning);
+      }
+
+      .alert-card.risk-police_reported,
+      .alert-card.risk-police_and_challan {
+        border-left-color: var(--danger);
+      }
+
+      .alert-card.risk-unknown {
+        border-left-color: var(--unknown);
+      }
+
+      .alert-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+
+      .alert-plate {
+        font-family: "JetBrains Mono", ui-monospace, monospace;
+        font-size: 1.05rem;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        color: var(--text);
+      }
+
+      .alert-matched {
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+        margin-top: 4px;
+      }
+
+      .alert-matched code {
+        font-family: "JetBrains Mono", ui-monospace, monospace;
+        color: #93c5fd;
+      }
+
+      .risk-badge {
+        flex-shrink: 0;
+        padding: 4px 10px;
+        border-radius: 6px;
+        font-size: 0.65rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+
+      .risk-badge.clear {
+        background: var(--success-soft);
+        color: #86efac;
+      }
+
+      .risk-badge.previous_challan {
+        background: var(--warning-soft);
+        color: #fcd34d;
+      }
+
+      .risk-badge.police_reported,
+      .risk-badge.police_and_challan {
+        background: var(--danger-soft);
+        color: #fca5a5;
+      }
+
+      .risk-badge.unknown {
+        background: rgba(148, 163, 184, 0.15);
+        color: var(--text-secondary);
+      }
+
+      .alert-details {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px 16px;
+        font-size: 0.8rem;
+      }
+
+      .alert-details dt {
+        color: var(--text-muted);
+        font-weight: 500;
+      }
+
+      .alert-details dd {
+        color: var(--text);
+        font-weight: 500;
+        margin: 0;
+      }
+
+      .alert-notes {
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid var(--border);
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+        line-height: 1.45;
+      }
+
+      .empty-state {
+        text-align: center;
+        padding: 32px 16px;
+        color: var(--text-muted);
+      }
+
+      .empty-state svg {
+        width: 40px;
+        height: 40px;
+        margin-bottom: 12px;
+        opacity: 0.4;
+      }
+
+      .empty-state p {
+        font-size: 0.875rem;
+      }
+
+      .alert-count {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        font-weight: 500;
+      }
+
+      @media (max-width: 1024px) {
+        .main {
+          grid-template-columns: 1fr;
+        }
+
+        .config-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 640px) {
+        .header {
+          padding: 0 16px;
+        }
+
+        .main {
+          padding: 16px;
+        }
+
+        .status-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path
+                d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"
+              />
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1>Vehicle Watch</h1>
+            <span>License plate monitoring system</span>
+          </div>
+        </div>
+        <div class="header-meta">
+          <div class="live-pill">
+            <span class="live-dot"></span>
+            Live feed
+          </div>
+        </div>
+      </header>
+
+      <main class="main">
+        <section>
+          <div class="card">
+            <div class="card-header">
+              <h2>Camera surveillance</h2>
+              <span class="video-tag">MJPEG stream</span>
+            </div>
+            <div class="card-body">
+              <div class="video-wrap">
+                <img src="/video_feed" alt="Live camera feed" />
+                <div class="video-overlay">
+                  <span class="video-tag">Camera {{ camera_source }}</span>
+                  <span class="video-tag">YOLO + OCR</span>
+                </div>
+              </div>
+              <div class="config-grid">
+                <div class="config-item">
+                  <label>Camera source</label>
+                  <span class="mono">{{ camera_source }}</span>
+                </div>
+                <div class="config-item">
+                  <label>Detection model</label>
+                  <span class="mono" title="{{ model_path }}">{{ model_path }}</span>
+                </div>
+                <div class="config-item">
+                  <label>Data mode</label>
+                  <span>Local demo database</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <aside class="sidebar-stack">
+          <div class="card">
+            <div class="card-header">
+              <h2>System health</h2>
+            </div>
+            <div class="card-body">
+              <div id="system-status" class="status-grid"></div>
+              <div id="runtime-error" class="runtime-error"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Registered plates</h2>
+            </div>
+            <div class="card-body">
+              <p class="section-title">Vehicles in local database</p>
+              <div id="registered-plates" class="plate-chips empty">Loading…</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Detection log</h2>
+              <span id="alert-count" class="alert-count"></span>
+            </div>
+            <div class="card-body" style="padding-top: 12px">
+              <div id="alerts" class="alert-list">
+                <div class="empty-state">
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path
+                      d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"
+                    />
+                  </svg>
+                  <p>Waiting for plate detections…</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </main>
+    </div>
+
+    <script>
+      const statusBox = document.getElementById("system-status");
+      const runtimeError = document.getElementById("runtime-error");
+      const registeredBox = document.getElementById("registered-plates");
+      const alertsBox = document.getElementById("alerts");
+      const alertCount = document.getElementById("alert-count");
+
+      function escapeHtml(value) {
+        return String(value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function renderRiskLabel(riskLevel) {
+        const labels = {
+          clear: "Clear",
+          previous_challan: "Challan",
+          police_reported: "Police",
+          police_and_challan: "Police + Challan",
+          unknown: "Unknown",
+        };
+        return labels[riskLevel] || "Unknown";
+      }
+
+      function statusTile(label, ok, okText, failText) {
+        const dotClass = ok ? "ok" : "err";
+        const text = ok ? okText : failText;
+        return `
+          <div class="status-tile">
+            <span class="label">${label}</span>
+            <div class="status-value">
+              <span class="status-dot ${dotClass}"></span>
+              ${text}
+            </div>
+          </div>
+        `;
+      }
+
+      function renderAlerts(alerts) {
+        if (!alerts.length) {
+          alertCount.textContent = "";
+          alertsBox.innerHTML = `
+            <div class="empty-state">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+              </svg>
+              <p>Waiting for plate detections…</p>
+            </div>
+          `;
+          return;
+        }
+
+        alertCount.textContent = `${alerts.length} recent`;
+
+        alertsBox.innerHTML = alerts
+          .map((alert) => {
+            const risk = escapeHtml(alert.risk_level);
+            const plate = escapeHtml(alert.plate);
+            const matched = alert.matched_plate
+              ? `<div class="alert-matched">Matched: <code>${escapeHtml(alert.matched_plate)}</code></div>`
+              : "";
+            const time = alert.detected_at
+              ? escapeHtml(alert.detected_at.replace("T", " ").replace("Z", " UTC"))
+              : "—";
+
+            return `
+              <article class="alert-card risk-${risk}">
+                <div class="alert-top">
+                  <div>
+                    <div class="alert-plate">${plate}</div>
+                    ${matched}
+                  </div>
+                  <span class="risk-badge ${risk}">${renderRiskLabel(alert.risk_level)}</span>
+                </div>
+                <dl class="alert-details">
+                  <dt>Owner</dt>
+                  <dd>${escapeHtml(alert.owner_name)}</dd>
+                  <dt>Challans</dt>
+                  <dd>${alert.challan_count}</dd>
+                  <dt>Police flag</dt>
+                  <dd>${alert.police_reported ? "Yes" : "No"}</dd>
+                  <dt>OCR confidence</dt>
+                  <dd>${alert.ocr_confidence}</dd>
+                  <dt>Detected</dt>
+                  <dd style="grid-column: 1 / -1">${time}</dd>
+                </dl>
+                ${
+                  alert.notes
+                    ? `<p class="alert-notes">${escapeHtml(alert.notes)}</p>`
+                    : ""
+                }
+              </article>
+            `;
+          })
+          .join("");
+      }
+
+      async function refreshStatus() {
+        try {
+          const response = await fetch("/api/status", { cache: "no-store" });
+          const data = await response.json();
+
+          statusBox.innerHTML = [
+            statusTile(
+              "Monitor",
+              data.running,
+              "Active",
+              "Stopped"
+            ),
+            statusTile(
+              "Camera",
+              data.camera_connected,
+              "Connected",
+              "Disconnected"
+            ),
+            statusTile(
+              "YOLO model",
+              data.model_loaded,
+              "Ready",
+              "Unavailable"
+            ),
+            statusTile("OCR engine", data.ocr_loaded, "Ready", "Unavailable"),
+          ].join("");
+
+          if (data.dependency_error) {
+            runtimeError.textContent = data.dependency_error;
+            runtimeError.classList.add("visible");
+          } else {
+            runtimeError.classList.remove("visible");
+          }
+
+          const plates = data.registered_plates || [];
+          if (plates.length) {
+            registeredBox.className = "plate-chips";
+            registeredBox.innerHTML = plates
+              .map((p) => `<span class="plate-chip">${escapeHtml(p)}</span>`)
+              .join("");
+          } else {
+            registeredBox.className = "plate-chips empty";
+            registeredBox.textContent = "No plates registered yet.";
+          }
+
+          renderAlerts(data.recent_alerts || []);
+        } catch (err) {
+          statusBox.innerHTML = statusTile("Connection", false, "", "API unreachable");
+        }
+      }
+
+      refreshStatus();
+      setInterval(refreshStatus, 2000);
+    </script>
+  </body>
+</html>

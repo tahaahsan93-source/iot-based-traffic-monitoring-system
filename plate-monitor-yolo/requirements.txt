@@ -1,0 +1,10 @@
+setuptools>=65,<82
+fastapi
+uvicorn
+opencv-python
+ultralytics
+easyocr
+sqlalchemy
+jinja2
+python-multipart
+numpy
